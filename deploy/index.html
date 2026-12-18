@@ -8801,7 +8801,7 @@ function _renderTransfResumo(el){
       </div>
       <table class="transf-table" style="margin-top:0">
         <thead><tr>
-          <th>SKU</th><th>Produto</th><th style="text-align:center">Qtd</th>
+          <th style="width:28px;text-align:center;color:#7c3aed" title="OK">✓</th><th>SKU</th><th>Produto</th><th style="text-align:center">Qtd</th>
           <th>Origem</th><th>Destino Físico</th><th>NF</th>
           <th style="text-align:center;color:${estoqueColColor};white-space:nowrap">${estoqueColLabel}</th>
           ${showCmc?'<th style="text-align:right;color:#b45309">CMC (R$)</th>':''}
@@ -8828,7 +8828,7 @@ function _renderTransfResumo(el){
       const cmcFinal=cmcVal!=null?cmcVal*(1+(icmsPct||0)):null;
       const rowBg=_rpt2?'background:#fff5f5':r._resumoAdded?'background:#f5f3ff':'';
       const editDel='<td></td>';
-      const _colspan=showCmc?10:showCmcLoja?9:8;
+      const _colspan=showCmc?11:showCmcLoja?10:9;
       const rptNote2=_rpt2?`<tr style="background:#fff5f5"><td colspan="${_colspan}" style="padding:3px 8px 5px 16px;font-size:11px;color:#dc2626"><strong>⚠ ${_rpt2.tab||'Reporte'}:</strong> ${esc(_rpt2.obs)}</td></tr>`:'';
       const _sk=(r.sku||'').toUpperCase();
       const _estoqueCell=(()=>{
@@ -8841,7 +8841,9 @@ function _renderTransfResumo(el){
         return '<span style="font-weight:700;color:'+_col+'">'+_ec.toLocaleString('pt-BR',{maximumFractionDigits:2})+'</span>';
       })();
       const _cmcLojaVal=(showCmcLoja&&window._cmcLojaData&&window._cmcLojaData[route.orig])?window._cmcLojaData[route.orig][_sk]??null:null;
-      html += `<tr style="${rowBg}">
+      const _resumoChk = !r._resumoAdded && _getCheck(date,r.tcId,r.prodIdx,'resumo');
+      html += `<tr style="${rowBg}${_resumoChk?' opacity:.6':''}">
+        <td style="text-align:center;padding:0 4px"><input type="checkbox" ${_resumoChk?'checked':''} style="cursor:pointer;accent-color:#7c3aed;width:15px;height:15px" onchange="toggleTransfCheck('${date}','${r.tcId}',${r.prodIdx},'resumo',this)"></td>
         <td style="font-family:monospace;font-size:11px;color:#6b7280">${r.sku||'—'}</td>
         <td style="font-weight:500;font-size:13px">${r.nome||r.sku||'—'}${kitTag}${label}</td>
         <td style="text-align:center;font-weight:700">${r.qtd}</td>
@@ -9538,7 +9540,7 @@ function addTcToRoute(tcId, routeType, per){
 <script>
 (function(){
   const _BUILD_KEY='cdl_build';
-  const _BUILD_CURRENT='20261126141611';
+  const _BUILD_CURRENT='20261218120408';
   // Salva build atual se ainda não tem
   if(!localStorage.getItem(_BUILD_KEY)){localStorage.setItem(_BUILD_KEY,_BUILD_CURRENT);}
   function _checkBuild(){
