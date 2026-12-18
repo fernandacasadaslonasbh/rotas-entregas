@@ -1818,7 +1818,7 @@ function stVigRow(p,t){
     ${FORMA_ST.map(k=>`<td class="tdf tr"><div class="cel">${i(k,'p')}${fRs(k,r[k],base)}</div></td>`).join('')}
     <td class="tdfe tr soma" data-tipk="somaS"><div class="cel"><span class="rs" data-c="soma">${pct(c.soma)}</span>${fRs('soma',c.soma,base)}</div></td>
     ${vals}
-    ${t==='prop'?sisCard(p,regST(p)==='E'?c.valE:c.valN):SIS_E}<td class="tdc tr"><div class="mudc">${i('livro','r')}${t==='prop'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','un')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div></td>
+    ${t==='prop'?sisCard(p,regST(p)==='E'?c.valE:c.valN):SIS_E}<td class="tdc tr">${t==='prop'?`<div class="mudc">${i('livro','r')}${t==='prop'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','un')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div>`:''}</td>
     <td class="tc"><button class="arq" onclick="stArquivar('${p.id}','${t}')" ${temDados?'':'disabled'} title="${temDados?'Enviar esta linha para o histórico':'Preencha a data antes de enviar ao histórico'}">⬇</button></td></tr>`;
 }
 function stRoCells(t,r,reg){
@@ -1991,7 +1991,7 @@ function stGrpRow(p,t){
     ${FORMA_ST.map(k=>`<td class="tdf tr"><div class="cel">${i(k)}${fRs(k,r[k],g.valor)}</div></td>`).join('')}
     <td class="tdfe tr soma"><div class="cel"><span class="rs" data-c="soma">${pct(g.soma)}</span>${fRs('soma',g.soma,g.valor)}</div></td>
     ${vals}
-    ${!isC?sisCard(p,main==='E'?g.valE:g.valN,1):SIS_E}<td class="tdc tr"><div class="mudc"><span class="inw ir"><input class="ni" data-f="livro" value="${fmtIn(r.livro,0)}" inputmode="decimal" oninput="stGIn('${p.id}','${t}',this)" onkeydown="if(event.key==='Enter')this.blur()"></span>${!isC?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','grp')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div></td>
+    ${!isC?sisCard(p,main==='E'?g.valE:g.valN,1):SIS_E}<td class="tdc tr">${!isC?`<div class="mudc"><span class="inw ir"><input class="ni" data-f="livro" value="${fmtIn(r.livro,0)}" inputmode="decimal" oninput="stGIn('${p.id}','${t}',this)" onkeydown="if(event.key==='Enter')this.blur()"></span>${!isC?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','grp')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div>`:''}</td>
     <td class="tc"><button class="arq" onclick="stArquivar('${p.id}','${t}')" ${temDados?'':'disabled'} title="${temDados?'Enviar esta linha para o histórico':'Preencha a data antes de enviar ao histórico'}">⬇</button></td></tr>`;
 }
 function stGIn(id,t,el){
@@ -2923,7 +2923,7 @@ function grpRow(p,t){
     ${FORMA.map(k=>`<td class="tdf tr"><div class="cel">${i(k,1)}${fRs(k,r[k],c.valor)}</div></td>`).join('')}
     <td class="tdfe tr soma" data-tipk="soma"><div class="cel"><span class="rs" data-c="soma">${pct(c.soma)}</span>${fRs('soma',c.soma,c.valor)}</div></td>
     <td class="tdc tr rs vfinal" data-c="valor" data-tipk="valor">${valTxt(c.valor)}</td>
-    ${t==='prop_g'?sisCard(p,c.valor,1):SIS_E}<td class="tdc tr"><div class="mudc">${i('livro')}${t==='prop_g'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','grp')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div></td>
+    ${t==='prop_g'?sisCard(p,c.valor,1):SIS_E}<td class="tdc tr">${t==='prop_g'?`<div class="mudc">${i('livro')}${t==='prop_g'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','grp')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div>`:''}</td>
     <td class="tc"><button class="arq" onclick="arquivar('${p.id}','${t}')" ${temDados?'':'disabled'} title="${temDados?'Enviar esta linha para o histórico':'Preencha a data antes de enviar ao histórico'}">⬇</button></td></tr>`;
 }
 /* atualiza as linhas do grupo quando a unidade menor muda */
@@ -2950,7 +2950,7 @@ function simRow(p){
     ${FORMA.map(k=>`<td class="tdf tr"><div class="cel">${i(k,1)}${fRs(k,r[k],c.valor)}</div></td>`).join('')}
     <td class="tdfe tr soma" data-tipk="soma"><div class="cel"><span class="rs" data-c="soma">${pct(c.soma)}</span>${fRs('soma',c.soma,c.valor)}</div></td>
     <td class="tdc tr rs vfinal" data-c="valor" data-tipk="valor">${valTxt(c.valor)}</td>
-    ${SIS_E}<td class="tdc tr">${i('livro')}</td>
+    ${SIS_E}<td class="tdc tr"></td>
     <td class="tc"><button class="arq" style="border-color:#EF9A9A;background:var(--danger-light);color:var(--danger)" onclick="removerSim('${p.id}')" title="Remover a linha de simulação">✕</button></td></tr>`;
 }
 function removerSim(id){const p=DB.find(x=>x.id===id);if(!p)return;delete p.sim;save();renderProd(id);toast('Linha de simulação removida.','inf');}
@@ -2972,7 +2972,7 @@ function vigRow(p,tipo){
     ${FORMA.map(k=>`<td class="tdf tr"><div class="cel">${i(k,1)}${fRs(k,r[k],c.valor)}</div></td>`).join('')}
     <td class="tdfe tr soma" data-tipk="soma"><div class="cel"><span class="rs" data-c="soma">${pct(c.soma)}</span>${fRs('soma',c.soma,c.valor)}</div></td>
     <td class="tdc tr rs vfinal" data-c="valor" data-tipk="valor">${valTxt(c.valor)}</td>
-    ${tipo==='prop'?sisCard(p,c.valor):SIS_E}<td class="tdc tr"><div class="mudc">${i('livro')}${tipo==='prop'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','un')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div></td>
+    ${tipo==='prop'?sisCard(p,c.valor):SIS_E}<td class="tdc tr">${tipo==='prop'?`<div class="mudc">${i('livro')}${tipo==='prop'?`<button class="mudsnd" onmousedown="event.preventDefault();document.activeElement&&document.activeElement.blur()" onclick="enviarAlt('${p.id}','un')" title="Enviar esta Mudança de preço para a aba Alteração de preços">📤</button>`:''}</div>`:''}</td>
     <td class="tc"><button class="arq" onclick="arquivar('${p.id}','${tipo}')" ${temDados?'':'disabled'} title="${temDados?'Enviar esta linha para o histórico':'Preencha a data antes de enviar ao histórico'}">⬇</button></td></tr>`;
 }
 function histRows(p){
