@@ -4511,7 +4511,7 @@ function renderDriverView(){
               return '<div class="drv-iniciada-ok">🚀 Entrega iniciada com sucesso!</div>'
                 +'<button class="drv-finalize-btn" onclick="mostrarFinalizacao(\''+statusKey+'\',\''+d.id+'\')">🏁 Finalizar Entrega</button>';
             } else if(status==='entregue'){
-              return '<div class="drv-recebido-badge">✅ Entrega concluída — recebido por <strong>'+esc(recebidoPor||'—')+'</strong></div>';
+              return '<div class="drv-recebido-badge">✅ Entrega concluída — recebido por <strong>'+esc(recebidoPor||'—')+'</strong></div>'+comprovBoxHtml(d.id);
             } else if(status==='nao_entregue'){
               const motivo=dsData.motivo||'';
               return '<div style="padding:8px 10px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;font-size:0.82rem;color:#dc2626;font-weight:600">❌ Não entregue'+(motivo?' — '+esc(motivo):'')+'</div>';
@@ -4578,6 +4578,7 @@ function renderDriverView(){
   });
   if(!html)html='<p style="text-align:center;color:#9ca3af;margin-top:40px">Rota ainda não gerada para hoje.</p>';
   content.innerHTML=html;
+  _hydrateComprov();
 }
 
 // ── Fluxo A caminho: seleção de veículo ──────────────────────
@@ -4734,6 +4735,104 @@ function handleCardDblClick(id){
   clearTimeout(_cardClickTimer);
   openCard(id);
 }
+
+// ── Comprovantes de entrega (fotos) ─────────────────────────
+const _comprovCache={};
+function comprovBoxHtml(id,readOnlyTitle){
+  return '<div class="comp-box" data-id="'+id+'" style="margin-top:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px" onclick="event.stopPropagation()">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+    +'<span style="font-size:0.8rem;font-weight:700;color:#334155">📷 Comprovantes</span>'
+    +'<label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:#0ea5e9;color:#fff;border-radius:6px;font-size:0.8rem;font-weight:600;cursor:pointer">📸 Tirar foto / anexar'
+    +'<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="anexarComprovante(\''+id+'\',this)"></label>'
+    +'</div><div class="comp-gal" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span style="font-size:0.75rem;color:#94a3b8">Carregando...</span></div></div>';
+}
+function _hydrateComprov(){
+  document.querySelectorAll('.comp-box').forEach(b=>_renderComprov(b.dataset.id));
+}
+function _renderComprov(id){
+  const arr=_comprovCache[id];
+  document.querySelectorAll('.comp-box[data-id="'+id+'"] .comp-gal').forEach(g=>{
+    if(arr===undefined){g.innerHTML='<span style="font-size:0.75rem;color:#94a3b8">Carregando...</span>';return;}
+    if(!arr.length){g.innerHTML='<span style="font-size:0.75rem;color:#94a3b8">Nenhuma foto anexada.</span>';return;}
+    g.innerHTML=arr.map((f,i)=>'<div style="position:relative;width:72px;height:72px"><img src="'+f.data+'" onclick="abrirComprovante(\''+id+'\','+i+')" title="'+esc((f.by||'')+' • '+(f.at?new Date(f.at).toLocaleString('pt-BR'):''))+'" style="width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;cursor:pointer"></div>').join('');
+  });
+  if(arr===undefined)_loadComprov(id);
+}
+function _loadComprov(id){
+  if(_comprovCache[id]!==undefined||!_fbDb){if(!_fbDb&&_comprovCache[id]===undefined){_comprovCache[id]=[];_renderComprov(id);}return;}
+  _comprovCache[id]=null; // evita requisições duplicadas
+  _fbDb.ref('cdl_state/files/'+id+'/comprovantes').once('value').then(snap=>{
+    const v=snap.val();
+    _comprovCache[id]=Array.isArray(v)?v:(v?Object.values(v):[]);
+    _renderComprov(id);
+  }).catch(()=>{_comprovCache[id]=[];_renderComprov(id);});
+}
+function _compressImage(file,maxDim,q){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onerror=()=>rej(new Error('leitura'));
+    fr.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>rej(new Error('imagem'));
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        const sc=Math.min(1,maxDim/Math.max(w,h));
+        w=Math.round(w*sc);h=Math.round(h*sc);
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        res(c.toDataURL('image/jpeg',q));
+      };
+      img.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function anexarComprovante(id,input){
+  const files=Array.from(input.files||[]);
+  input.value='';
+  if(!files.length)return;
+  toast('Processando foto...','ok');
+  try{
+    // garante lista atual antes de acrescentar
+    if(_fbDb&&(_comprovCache[id]===undefined||_comprovCache[id]===null)){
+      const snap=await _fbDb.ref('cdl_state/files/'+id+'/comprovantes').once('value');
+      const v=snap.val();_comprovCache[id]=Array.isArray(v)?v:(v?Object.values(v):[]);
+    }
+    const arr=(_comprovCache[id]||[]).slice();
+    const _sel=document.getElementById('drv-select');const user=(_sel&&_sel.selectedIndex>=0&&_sel.value)?_sel.options[_sel.selectedIndex].text:'Gestão';
+    for(const f of files){
+      const data=await _compressImage(f,1280,0.7);
+      arr.push({name:'comprovante_'+Date.now()+'.jpg',data,by:String(user||''),at:new Date().toISOString()});
+    }
+    _comprovCache[id]=arr;
+    _renderComprov(id);
+    if(_fbDb)_fbDb.ref('cdl_state/files/'+id+'/comprovantes').set(arr).then(()=>toast('📷 Comprovante salvo!','ok')).catch(e=>toast('Erro ao salvar: '+e.message,'err'));
+    else toast('📷 Comprovante salvo (local)','ok');
+  }catch(e){toast('Erro ao processar foto','err');console.warn(e);}
+}
+function abrirComprovante(id,i){
+  const arr=_comprovCache[id]||[];const f=arr[i];if(!f)return;
+  let m=document.getElementById('comp-viewer');
+  if(m)m.remove();
+  m=document.createElement('div');m.id='comp-viewer';
+  m.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';
+  m.innerHTML='<img src="'+f.data+'" style="max-width:100%;max-height:80vh;border-radius:8px">'
+    +'<div style="color:#e2e8f0;font-size:0.78rem;margin-top:8px">'+esc((f.by||'')+' • '+(f.at?new Date(f.at).toLocaleString('pt-BR'):''))+'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px"><a href="'+f.data+'" download="'+esc(f.name||'comprovante.jpg')+'" style="padding:8px 14px;background:#0ea5e9;color:#fff;border-radius:6px;font-weight:600;text-decoration:none;font-size:0.85rem">⬇ Baixar</a>'
+    +'<button onclick="removerComprovante(\''+id+'\','+i+')" style="padding:8px 14px;background:#dc2626;color:#fff;border:none;border-radius:6px;font-weight:600;font-size:0.85rem;cursor:pointer">🗑 Excluir</button>'
+    +'<button onclick="document.getElementById(\'comp-viewer\').remove()" style="padding:8px 14px;background:#fff;color:#111;border:none;border-radius:6px;font-weight:600;font-size:0.85rem;cursor:pointer">Fechar</button></div>';
+  m.onclick=e=>{if(e.target===m)m.remove();};
+  document.body.appendChild(m);
+}
+function removerComprovante(id,i){
+  if(!confirm('Excluir esta foto?'))return;
+  const arr=(_comprovCache[id]||[]).slice();arr.splice(i,1);
+  _comprovCache[id]=arr;
+  if(_fbDb){const r=_fbDb.ref('cdl_state/files/'+id+'/comprovantes');arr.length?r.set(arr):r.remove();}
+  const v=document.getElementById('comp-viewer');if(v)v.remove();
+  _renderComprov(id);
+}
+
 function viewCard(id){
   const d=ST.deliveries.find(x=>x.id===id);
   if(!d)return;
@@ -4787,6 +4886,7 @@ function viewCard(id){
     +(d.tipoDocFiscal==='nf'&&(d.valorTotal||d.pesoBruto)?row('💰 Valor / ⚖️ Peso', (d.valorTotal?'R$ '+Number(d.valorTotal).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—')+' / '+(d.pesoBruto?d.pesoBruto+' kg':'—')):'')
     +(downloadBtns?'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+downloadBtns+'</div>':'')
     +mdfeHtml
+    +comprovBoxHtml(id,true)
     +'</div>';
   let modal=document.getElementById('view-card-modal');
   if(!modal){
@@ -4806,6 +4906,7 @@ function viewCard(id){
     document.body.appendChild(modal);
   }
   document.getElementById('vcm-body').innerHTML=html;
+  _hydrateComprov();
   document.getElementById('vcm-edit-btn').onclick=function(){document.getElementById('view-card-modal').style.display='none';openCard(id);};
   document.getElementById('vcm-dup-btn').onclick=function(){document.getElementById('view-card-modal').style.display='none';duplicateCard(id);};
   modal.style.display='flex';
@@ -5273,10 +5374,12 @@ function mostrarFormEntregue(statusKey, delivId){
     :'<button class="drv-fin-entregue" style="flex:2" onclick="confirmarEntregue(\''+statusKey+'\',\''+delivId+'\')">✅ Confirmar</button>';
   wrap.innerHTML='<p style="font-size:0.88rem;font-weight:600;color:#15803d;margin:0 0 6px">✅ Quem recebeu o produto?</p>'
     +'<input type="text" id="recNome_'+statusKey+'" placeholder="Nome de quem recebeu" autocomplete="off">'
+    +comprovBoxHtml(delivId)
     +'<div style="display:flex;gap:8px;margin-top:6px">'
     +confirmBtn
     +'<button onclick="renderDriverView()" style="flex:1;padding:10px;background:#f3f4f6;color:#374151;border:none;border-radius:8px;font-size:0.88rem;cursor:pointer">Cancelar</button>'
     +'</div>';
+  _hydrateComprov();
   setTimeout(()=>document.getElementById('recNome_'+statusKey)?.focus(),60);
 }
 function encerrarMdfeConfirmar(statusKey, delivId){
@@ -9540,7 +9643,7 @@ function addTcToRoute(tcId, routeType, per){
 <script>
 (function(){
   const _BUILD_KEY='cdl_build';
-  const _BUILD_CURRENT='20261218120841';
+  const _BUILD_CURRENT='20261223160846';
   // Salva build atual se ainda não tem
   if(!localStorage.getItem(_BUILD_KEY)){localStorage.setItem(_BUILD_KEY,_BUILD_CURRENT);}
   function _checkBuild(){
